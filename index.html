@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Connect Spotify · Small Room Radar</title>
+<style>
+:root { --bg:#f3f4f7; --surface:#fff; --ink:#16182a; --muted:#5d6178; --line:#dcdee7; --brian:#0d7d7a; --darren:#7a3fd1; --bad:#b3261e; color-scheme: light; }
+@media (prefers-color-scheme: dark) { :root { --bg:#0f1020; --surface:#181a2e; --ink:#eceef8; --muted:#9a9eb8; --line:#2b2e48; --brian:#47c9c4; --darren:#b48cf5; --bad:#ff8a80; color-scheme: dark; } }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; padding:32px max(16px, env(safe-area-inset-left)); }
+main { max-width:520px; margin:0 auto; display:flex; flex-direction:column; gap:18px; }
+h1 { font-size:1.6rem; margin:0; line-height:1.15; }
+p { margin:0; color:var(--muted); }
+.card { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:18px; display:flex; flex-direction:column; gap:12px; }
+.btn { display:block; text-align:center; text-decoration:none; color:#fff; font-weight:600; padding:13px 16px; border-radius:999px; border:0; font-size:1rem; cursor:pointer; }
+.b { background:var(--brian); } .d { background:var(--darren); }
+.btn.ghost { background:transparent; color:var(--ink); border:1px solid var(--line); }
+textarea { width:100%; min-height:110px; font:13px/1.4 ui-monospace,Menlo,monospace; padding:10px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--ink); resize:vertical; word-break:break-all; }
+code { font:13px ui-monospace,Menlo,monospace; background:var(--bg); padding:2px 5px; border-radius:4px; word-break:break-all; }
+.bad { color:var(--bad); }
+.ok { font-weight:600; }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+// Spotify app Client ID (public by design; the secret never appears here).
+const CLIENT_ID = "";
+const REDIRECT_URI = location.origin + location.pathname;
+const PEOPLE = {
+  brian:  { label: "Brian",  cls: "b", scopes: "user-top-read playlist-read-private playlist-modify-public playlist-modify-private" },
+  darren: { label: "Darren", cls: "d", scopes: "user-top-read" },
+};
+const app = document.getElementById("app");
+const h = (html) => { app.innerHTML = html; };
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const authUrl = (who) => "https://accounts.spotify.com/authorize?" + new URLSearchParams({
+  client_id: CLIENT_ID, response_type: "code", redirect_uri: REDIRECT_URI, scope: PEOPLE[who].scopes, state: who,
+});
+
+const q = new URLSearchParams(location.search);
+const who = PEOPLE[q.get("state")] ? q.get("state") : null;
+
+if (q.get("error")) {
+  h(`<h1>Spotify didn't connect</h1>
+     <div class="card"><p class="bad">Spotify said: ${esc(q.get("error"))}.</p>
+     <p>${q.get("error") === "access_denied" ? "You chose Cancel. " : ""}If you want to try again, use the button below.</p>
+     ${who ? `<a class="btn ${PEOPLE[who].cls}" href="${authUrl(who)}">Try again as ${PEOPLE[who].label}</a>` : ""}</div>`);
+} else if (q.get("code")) {
+  const value = (who || "unknown") + ":" + q.get("code");
+  const label = who ? PEOPLE[who].label : "you";
+  h(`<h1>Almost done, ${esc(label)}</h1>
+     <div class="card">
+       <p class="ok">Spotify approved Small Room Radar.</p>
+       ${who === "brian"
+         ? `<p>Run this in the repo folder, with your Client ID and secret set:</p>
+            <textarea id="v" readonly>python3 scripts/radar.py connect '${esc(value)}'</textarea>`
+         : `<p>Copy this connection code and text it to Brian now. It only works for a few minutes.</p>
+            <textarea id="v" readonly>${esc(value)}</textarea>`}
+       <button class="btn ${who ? PEOPLE[who].cls : "b"}" id="copy" type="button">Copy</button>
+       <p id="copied" aria-live="polite"></p>
+       <p>If Brian says the code expired, just tap your connect link again. You won't have to approve it a second time.</p>
+     </div>`);
+  const v = document.getElementById("v");
+  document.getElementById("copy").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(v.value); document.getElementById("copied").textContent = "Copied."; }
+    catch { v.select(); document.getElementById("copied").textContent = "Selected. Copy it with your keyboard or the share menu."; }
+  });
+  history.replaceState(null, "", REDIRECT_URI);
+} else if (!CLIENT_ID) {
+  h(`<h1>Connect Spotify</h1><div class="card"><p>This page isn't set up yet. Brian still needs to add the Spotify app's Client ID.</p></div>`);
+} else {
+  h(`<h1>Connect Spotify to Small Room Radar</h1>
+     <p>Each of you connects once. After that, your top artists sync every Sunday night and the shared playlist rebuilds every Monday.</p>
+     <div class="card">
+       <a class="btn d" href="${authUrl("darren")}">I'm Darren</a>
+       <a class="btn b" href="${authUrl("brian")}">I'm Brian</a>
+       <p>Darren's connection only lets the app read his top artists. It can't change anything in his account.</p>
+     </div>`);
+}
+</script>
+</body>
+</html>
