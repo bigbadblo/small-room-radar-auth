@@ -55,10 +55,9 @@ if (q.get("error")) {
      <div class="card">
        <p class="ok">Spotify approved Small Room Radar.</p>
        ${who === "brian"
-         ? `<p>Run this in the repo folder, with your Client ID and secret set:</p>
-            <textarea id="v" readonly>python3 scripts/radar.py connect '${esc(value)}'</textarea>`
-         : `<p>Copy this connection code and text it to Brian now. It only works for a few minutes.</p>
-            <textarea id="v" readonly>${esc(value)}</textarea>`}
+         ? `<p>Copy this connection code and paste it into the connect command in PowerShell now. It only works for a few minutes.</p>`
+         : `<p>Copy this connection code and text it to Brian now. It only works for a few minutes.</p>`}
+       <textarea id="v" readonly>${esc(value)}</textarea>
        <button class="btn ${who ? PEOPLE[who].cls : "b"}" id="copy" type="button">Copy</button>
        <p id="copied" aria-live="polite"></p>
        <p>If Brian says the code expired, just tap your connect link again. You won't have to approve it a second time.</p>
